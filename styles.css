@@ -1,0 +1,171 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #100d12;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  height: 65px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #332a31;
+}
+
+.logo {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.version {
+  color: #d7b36a;
+  font-size: 11px;
+}
+
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 24px 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+h1 {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.subtitle,
+.hint {
+  color: #a99da7;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.editor label {
+  display: block;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #e8dce5;
+}
+
+input,
+select {
+  width: 100%;
+  height: 46px;
+  border: 1px solid #493b47;
+  border-radius: 9px;
+  background: #211a23;
+  color: white;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.upload {
+  min-height: 125px;
+  border: 1px dashed #a98755;
+  background: #211a23;
+  border-radius: 12px;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.upload span {
+  font-size: 30px;
+  color: #e5c27b;
+}
+
+.upload small {
+  color: #a99da7;
+}
+
+button {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: 9px;
+  margin-top: 22px;
+  background: #c29b5d;
+  color: #171117;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+button.secondary {
+  margin-top: 10px;
+  background: #392d3b;
+  color: white;
+}
+
+#status {
+  color: #c9b99d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.preview-title {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.preview-title span {
+  color: #d7b36a;
+}
+
+.video-frame {
+  width: min(100%, 330px);
+  margin: auto;
+  border: 1px solid #554454;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #080609;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+footer {
+  text-align: center;
+  color: #766c76;
+  font-size: 10px;
+  padding: 25px;
+}
+
+@media(max-width: 700px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+
+  .preview {
+    grid-row: 1;
+  }
+
+  .video-frame {
+    width: min(100%, 280px);
+  }
+}
