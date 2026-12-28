@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#100d12">
+
+  <title>3D Product Studio</title>
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">3D PRODUCT STUDIO</div>
+    <div class="version">BETA 1.0</div>
+  </header>
+
+  <main>
+
+    <section class="editor">
+
+      <h1>Product Video Generator</h1>
+
+      <p class="subtitle">
+        Buat iklan produk cinematic secara otomatis.
+      </p>
+
+      <label class="upload" for="imageInput">
+        <span>＋</span>
+        <strong>Upload Foto Produk</strong>
+        <small>PNG, JPG atau WEBP</small>
+      </label>
+
+      <input
+        type="file"
+        id="imageInput"
+        accept="image/png,image/jpeg,image/webp"
+        hidden
+      >
+
+      <label for="productName">Nama Produk</label>
+      <input
+        id="productName"
+        type="text"
+        value="LEOPARD SHOULDER BAG"
+        placeholder="Nama produk"
+      >
+
+      <label for="tagline">Slogan Iklan</label>
+      <input
+        id="tagline"
+        type="text"
+        value="Elegance in Every Detail"
+        placeholder="Slogan produk"
+      >
+
+      <label for="sceneStyle">Gaya Animasi</label>
+      <select id="sceneStyle">
+        <option value="luxury">Luxury Cinematic</option>
+        <option value="dark">Dark Premium</option>
+        <option value="gold">Golden Studio</option>
+      </select>
+
+      <button id="generateBtn">
+        GENERATE VIDEO
+      </button>
+
+      <button id="recordBtn" class="secondary" disabled>
+        EXPORT VIDEO
+      </button>
+
+      <p id="status">Silakan upload foto produk.</p>
+
+    </section>
+
+    <section class="preview">
+
+      <div class="preview-title">
+        VIDEO PREVIEW
+        <span>9:16</span>
+      </div>
+
+      <div class="video-frame">
+        <canvas id="outputCanvas"
+          width="540"
+          height="960">
+        </canvas>
+      </div>
+
+      <p class="hint">
+        Preview akan muncul setelah foto produk diunggah.
+      </p>
+
+    </section>
+
+  </main>
+
+  <footer>
+    3D PRODUCT STUDIO · BUILT WITH CODE
+  </footer>
+
+  <script type="module" src="app.js"></script>
+
+</body>
+</html>
