@@ -1,11 +1,13 @@
+
 import * as THREE from "three";
 
-// ==============================
-// CONFIGURATION
-// ==============================
+// ======================================
+// SCENE DIRECTOR ENGINE V2
+// ======================================
 
-const WIDTH = 540;
-const HEIGHT = 960;
+const W = 540;
+const H = 960;
+const FPS = 30;
 const DURATION = 15000;
 
 const canvas = document.getElementById("outputCanvas");
@@ -20,17 +22,14 @@ const generateBtn = document.getElementById("generateBtn");
 const recordBtn = document.getElementById("recordBtn");
 const status = document.getElementById("status");
 
-// ==============================
-// THREE.JS ENGINE
-// ==============================
+// ======================================
+// THREE.JS SETUP
+// ======================================
 
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(
-  38,
-  WIDTH / HEIGHT,
-  0.1,
-  100
+  38, W / H, 0.1, 100
 );
 
 camera.position.set(0, 0, 9);
@@ -41,92 +40,103 @@ const renderer = new THREE.WebGLRenderer({
   preserveDrawingBuffer: true
 });
 
-renderer.setSize(WIDTH, HEIGHT);
+renderer.setSize(W, H);
 renderer.setPixelRatio(1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
 
-scene.add(new THREE.AmbientLight(0xffffff, 2));
+const ambient = new THREE.AmbientLight(0xffffff, 1.7);
+scene.add(ambient);
 
-const keyLight = new THREE.PointLight(
-  0xffd8a0,
-  45,
-  30
-);
-
-keyLight.position.set(3, 4, 5);
+const keyLight = new THREE.DirectionalLight(0xffd6a0, 2.5);
+keyLight.position.set(3, 5, 6);
 scene.add(keyLight);
 
-const rimLight = new THREE.PointLight(
-  0x9d477a,
-  30,
-  30
-);
-
-rimLight.position.set(-4, 1, 3);
+const rimLight = new THREE.PointLight(0xb56a9d, 30, 30);
+rimLight.position.set(-4, 1, 4);
 scene.add(rimLight);
 
-// Decorative golden ring
+const goldLight = new THREE.PointLight(0xffc777, 22, 25);
+goldLight.position.set(3, -3, 3);
+scene.add(goldLight);
 
-const ringGeometry = new THREE.TorusGeometry(
-  1.9,
-  0.012,
-  12,
-  100
-);
-
-const ringMaterial = new THREE.MeshBasicMaterial({
-  color: 0xb99555,
-  transparent: true,
-  opacity: 0.65
-});
-
-const ring = new THREE.Mesh(
-  ringGeometry,
-  ringMaterial
-);
-
-ring.position.z = -1;
-scene.add(ring);
-
-// Product container
+// ======================================
+// PRODUCT OBJECT
+// ======================================
 
 const productGroup = new THREE.Group();
 scene.add(productGroup);
 
 let productMesh = null;
-let uploadedTexture = null;
+let texture = null;
+let productReady = false;
 let generated = false;
 let startTime = performance.now();
 
-// ==============================
-// UPLOAD PRODUCT
-// ==============================
+let imageWidth = 1;
+let imageHeight = 1;
 
-imageInput.addEventListener("change", event => {
+// ======================================
+// LIGHTING DECORATION
+// ======================================
 
-  const file = event.target.files[0];
+const ring = new THREE.Mesh(
+  new THREE.TorusGeometry(2.1, 0.012, 12, 120),
+  new THREE.MeshBasicMaterial({
+    color: 0xc9a66d,
+    transparent: true,
+    opacity: 0.5
+  })
+);
 
+ring.position.z = -1.5;
+scene.add(ring);
+
+const particles = [];
+
+for (let i = 0; i < 35; i++) {
+  const p = new THREE.Mesh(
+    new THREE.SphereGeometry(0.012, 8, 8),
+    new THREE.MeshBasicMaterial({
+      color: 0xd9bd89,
+      transparent: true,
+      opacity: 0.6
+    })
+  );
+
+  p.position.set(
+    (Math.random() - 0.5) * 7,
+    (Math.random() - 0.5) * 11,
+    -1 + Math.random() * 2
+  );
+
+  scene.add(p);
+  particles.push(p);
+}
+
+// ======================================
+// UPLOAD IMAGE
+// ======================================
+
+imageInput.addEventListener("change", e => {
+  const file = e.target.files[0];
   if (!file) return;
 
   if (!file.type.startsWith("image/")) {
-    status.textContent = "File harus berupa gambar.";
+    status.textContent = "Format gambar tidak valid.";
     return;
   }
 
   if (file.size > 15 * 1024 * 1024) {
-    status.textContent = "Ukuran gambar maksimal 15 MB.";
+    status.textContent = "Maksimum ukuran gambar 15 MB.";
     return;
   }
 
-  const imageURL = URL.createObjectURL(file);
+  const url = URL.createObjectURL(file);
+  const img = new Image();
 
-  const image = new Image();
-
-  image.onload = () => {
-
-    if (uploadedTexture) {
-      uploadedTexture.dispose();
-    }
+  img.onload = () => {
+    if (texture) texture.dispose();
 
     if (productMesh) {
       productGroup.remove(productMesh);
@@ -134,66 +144,422 @@ imageInput.addEventListener("change", event => {
       productMesh.material.dispose();
     }
 
-    uploadedTexture = new THREE.Texture(image);
-    uploadedTexture.colorSpace = THREE.SRGBColorSpace;
-    uploadedTexture.needsUpdate = true;
+    imageWidth = img.width;
+    imageHeight = img.height;
 
-    const aspect = image.width / image.height;
+    texture = new THREE.Texture(img);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
 
-    let width = 3.8;
+    const aspect = img.width / img.height;
+
+    let width = 4;
     let height = width / aspect;
 
-    if (height > 3.5) {
-      height = 3.5;
+    if (height > 3.8) {
+      height = 3.8;
       width = height * aspect;
     }
 
-    const geometry = new THREE.PlaneGeometry(
-      width,
-      height
-    );
+    const geometry = new THREE.PlaneGeometry(width, height);
 
-    const material = new THREE.MeshBasicMaterial({
-      map: uploadedTexture,
+    const material = new THREE.MeshStandardMaterial({
+      map: texture,
       transparent: true,
+      roughness: 0.85,
+      metalness: 0.02,
       side: THREE.DoubleSide
     });
 
-    productMesh = new THREE.Mesh(
-      geometry,
-      material
-    );
-
+    productMesh = new THREE.Mesh(geometry, material);
     productGroup.add(productMesh);
 
+    productReady = true;
     generated = false;
+
     recordBtn.disabled = true;
 
-    URL.revokeObjectURL(imageURL);
-
     status.textContent =
-      "Produk berhasil diunggah. Siap membuat animasi.";
+      "Produk berhasil dimuat. Siap membuat cinematic.";
 
-    generateBtn.disabled = false;
+    URL.revokeObjectURL(url);
   };
 
-  image.onerror = () => {
-    URL.revokeObjectURL(imageURL);
-    status.textContent = "Gagal membaca gambar.";
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    status.textContent = "Gagal memuat gambar.";
   };
 
-  image.src = imageURL;
-
+  img.src = url;
 });
 
-// ==============================
-// GENERATE VIDEO SCENE
-// ==============================
+// ======================================
+// EASING FUNCTIONS
+// ======================================
+
+function smooth(t) {
+  t = Math.max(0, Math.min(1, t));
+  return t * t * (3 - 2 * t);
+}
+
+function easeOut(t) {
+  t = Math.max(0, Math.min(1, t));
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function easeInOut(t) {
+  return t < 0.5
+    ? 4 * t * t * t
+    : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+// ======================================
+// SCENE DIRECTOR
+// ======================================
+
+const scenes = [
+  {
+    name: "DRAMATIC REVEAL",
+    start: 0,
+    end: 3,
+    zoom: [10, 7.5],
+    x: [0.4, 0],
+    y: [-0.2, 0],
+    rot: [-0.12, 0],
+    tilt: [0.08, 0],
+    text: "DISCOVER THE BEAUTY",
+    subtitle: "A NEW LEVEL OF ELEGANCE",
+    light: 0.45
+  },
+
+  {
+    name: "MACRO DETAIL",
+    start: 3,
+    end: 6,
+    zoom: [7.5, 5.4],
+    x: [-0.15, 0.25],
+    y: [0.15, 0.3],
+    rot: [0, -0.1],
+    tilt: [0, 0.04],
+    text: "DETAILS MATTER",
+    subtitle: "CRAFTED TO IMPRESS",
+    light: 0.75
+  },
+
+  {
+    name: "PRODUCT SHOWCASE",
+    start: 6,
+    end: 9,
+    zoom: [5.4, 6.4],
+    x: [0.2, -0.2],
+    y: [0, 0],
+    rot: [-0.1, 0.13],
+    tilt: [0.04, -0.04],
+    text: "ICONIC DESIGN",
+    subtitle: "MADE FOR YOUR STYLE",
+    light: 0.95
+  },
+
+  {
+    name: "FEATURE REVEAL",
+    start: 9,
+    end: 12,
+    zoom: [6.4, 5.6],
+    x: [-0.2, 0.15],
+    y: [-0.2, 0.2],
+    rot: [0.13, -0.08],
+    tilt: [-0.04, 0.06],
+    text: "EVERY DETAIL COUNTS",
+    subtitle: "QUALITY IN EVERY TOUCH",
+    light: 0.8
+  },
+
+  {
+    name: "FINAL HERO",
+    start: 12,
+    end: 15,
+    zoom: [5.6, 8],
+    x: [0.1, 0],
+    y: [0.1, 0],
+    rot: [-0.08, 0],
+    tilt: [0.05, 0],
+    text: "ELEGANCE IN EVERY DETAIL",
+    subtitle: "YOUR SIGNATURE STYLE",
+    light: 1
+  }
+];
+
+// ======================================
+// GET CURRENT SCENE
+// ======================================
+
+function getScene(seconds) {
+  return scenes.find(s =>
+    seconds >= s.start && seconds < s.end
+  ) || scenes[4];
+}
+
+// ======================================
+// CAMERA AND OBJECT ANIMATION
+// ======================================
+
+function updateScene(seconds) {
+  const s = getScene(seconds);
+  const local = (seconds - s.start) / (s.end - s.start);
+
+  const p = easeInOut(local);
+
+  const zoom = THREE.MathUtils.lerp(
+    s.zoom[0], s.zoom[1], p
+  );
+
+  const x = THREE.MathUtils.lerp(s.x[0], s.x[1], p);
+  const y = THREE.MathUtils.lerp(s.y[0], s.y[1], p);
+
+  camera.position.set(x, y, zoom);
+  camera.lookAt(0, 0, 0);
+
+  if (productMesh) {
+    productGroup.rotation.y =
+      THREE.MathUtils.lerp(s.rot[0], s.rot[1], p);
+
+    productGroup.rotation.x =
+      THREE.MathUtils.lerp(s.tilt[0], s.tilt[1], p);
+
+    // Small floating movement
+    productGroup.position.y =
+      Math.sin(local * Math.PI) * 0.08;
+
+    // Perspective motion
+    productGroup.scale.setScalar(
+      1 + Math.sin(local * Math.PI) * 0.025
+    );
+  }
+
+  ring.rotation.z = seconds * 0.13;
+
+  particles.forEach((particle, i) => {
+    particle.position.y +=
+      Math.sin(seconds + i) * 0.0008;
+
+    particle.rotation.z += 0.003;
+  });
+
+  keyLight.intensity = 1.8 + s.light * 1.5;
+  rimLight.intensity = 12 + s.light * 20;
+
+  renderer.render(scene, camera);
+
+  return { scene: s, local, progress: p };
+}
+
+// ======================================
+// BACKGROUND
+// ======================================
+
+function drawBackground(seconds, sceneData) {
+  const style = styleInput.value;
+
+  let top = "#301b2a";
+  let bottom = "#050408";
+
+  if (style === "dark") {
+    top = "#170d1b";
+    bottom = "#030204";
+  }
+
+  if (style === "gold") {
+    top = "#392710";
+    bottom = "#080502";
+  }
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, H);
+
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, W, H);
+
+  // Spotlight
+
+  const sweep = seconds / 15;
+
+  const lightX = W * (0.2 + sweep * 0.6);
+
+  const glow = ctx.createRadialGradient(
+    lightX, 450, 20,
+    lightX, 450, 440
+  );
+
+  glow.addColorStop(
+    0,
+    "rgba(224,170,103,0.23)"
+  );
+
+  glow.addColorStop(
+    1,
+    "rgba(0,0,0,0)"
+  );
+
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Moving light beam
+
+  ctx.save();
+
+  ctx.translate(lightX, 0);
+  ctx.rotate(0.25);
+
+  const beam = ctx.createLinearGradient(-100, 0, 100, 0);
+
+  beam.addColorStop(0, "rgba(255,255,255,0)");
+  beam.addColorStop(0.5, "rgba(255,224,176,0.09)");
+  beam.addColorStop(1, "rgba(255,255,255,0)");
+
+  ctx.fillStyle = beam;
+  ctx.fillRect(-100, 0, 200, H);
+
+  ctx.restore();
+}
+
+// ======================================
+// CINEMATIC TEXT
+// ======================================
+
+function drawTypography(seconds, s) {
+  const local = (seconds - s.start) / (s.end - s.start);
+
+  const fadeIn = smooth(local / 0.2);
+  const fadeOut = 1 - smooth((local - 0.78) / 0.22);
+
+  const alpha = fadeIn * fadeOut;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // Top label
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#d7b879";
+  ctx.font = "bold 14px Arial";
+
+  ctx.fillText(
+    "PREMIUM PRODUCT FILM",
+    W / 2,
+    115
+  );
+
+  // Main title
+
+  ctx.fillStyle = "#fffaf1";
+  ctx.font = "bold 26px Arial";
+
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = 15;
+
+  ctx.fillText(
+    s.text,
+    W / 2,
+    180
+  );
+
+  // Subtitle
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#d9c9b6";
+  ctx.font = "italic 17px Georgia";
+
+  ctx.fillText(
+    s.subtitle,
+    W / 2,
+    215
+  );
+
+  // Scene indicator
+
+  ctx.fillStyle = "#b99b6c";
+  ctx.font = "11px Arial";
+
+  ctx.fillText(
+    s.name,
+    W / 2,
+    870
+  );
+
+  // Progress line
+
+  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.fillRect(100, 895, 340, 2);
+
+  ctx.fillStyle = "#d8b879";
+  ctx.fillRect(
+    100,
+    895,
+    340 * (seconds / 15),
+    2
+  );
+
+  // Brand / product
+
+  if (seconds >= 12) {
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 20px Arial";
+
+    ctx.fillText(
+      nameInput.value.toUpperCase().slice(0, 27),
+      W / 2,
+      935
+    );
+  }
+
+  ctx.restore();
+}
+
+// ======================================
+// FRAME RENDERING
+// ======================================
+
+function renderFrame(seconds) {
+  const { scene: s } = updateScene(seconds);
+
+  drawBackground(seconds, s);
+
+  if (productReady) {
+    ctx.drawImage(
+      renderer.domElement,
+      0, 0, W, H
+    );
+  }
+
+  drawTypography(seconds, s);
+
+  // Cinematic vignette
+
+  const vignette = ctx.createRadialGradient(
+    W / 2, H / 2, 250,
+    W / 2, H / 2, 680
+  );
+
+  vignette.addColorStop(0, "rgba(0,0,0,0)");
+  vignette.addColorStop(1, "rgba(0,0,0,0.55)");
+
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ======================================
+// GENERATE
+// ======================================
 
 generateBtn.addEventListener("click", () => {
-
-  if (!productMesh) {
-    status.textContent = "Upload foto produk terlebih dahulu.";
+  if (!productReady) {
+    status.textContent = "Upload foto produk dahulu.";
     return;
   }
 
@@ -203,332 +569,135 @@ generateBtn.addEventListener("click", () => {
   }
 
   startTime = performance.now();
-
   generated = true;
 
   recordBtn.disabled = false;
 
   status.textContent =
-    "Scene cinematic berhasil dibuat.";
-
+    "Scene Director V2 aktif. 5 scenes siap dimainkan.";
 });
 
-// ==============================
-// BACKGROUND STYLE
-// ==============================
+// ======================================
+// PREVIEW LOOP
+// ======================================
 
-function getBackground() {
+function animate() {
+  requestAnimationFrame(animate);
 
-  const style = styleInput.value;
-
-  if (style === "gold") {
-    return ["#36230f", "#100b08", "#050403"];
-  }
-
-  if (style === "dark") {
-    return ["#251021", "#100711", "#050407"];
-  }
-
-  return ["#301b2a", "#100b12", "#050408"];
-}
-
-// ==============================
-// TEXT DRAWING
-// ==============================
-
-function drawText(time) {
-
-  const progress = Math.min(time / 1500, 1);
-
-  const alpha = Math.max(0, Math.min(1, progress));
-
-  ctx.save();
-
-  ctx.globalAlpha = alpha;
-
-  // Brand label
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#dfc18a";
-  ctx.font = "bold 17px Arial";
-
-  ctx.fillText(
-    "PREMIUM COLLECTION",
-    WIDTH / 2,
-    125
-  );
-
-  // Product name
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 32px Arial";
-
-  ctx.fillText(
-    nameInput.value.toUpperCase().slice(0, 26),
-    WIDTH / 2,
-    190
-  );
-
-  // Tagline
-
-  ctx.fillStyle = "#d8c8bb";
-  ctx.font = "italic 19px Georgia";
-
-  ctx.fillText(
-    taglineInput.value.slice(0, 40),
-    WIDTH / 2,
-    235
-  );
-
-  // Bottom label
-
-  ctx.fillStyle = "#d4b67e";
-  ctx.font = "13px Arial";
-
-  ctx.fillText(
-    "DESIGNED FOR YOUR STYLE",
-    WIDTH / 2,
-    855
-  );
-
-  // Golden divider
-
-  ctx.fillStyle = "#b99555";
-
-  ctx.fillRect(
-    WIDTH / 2 - 48,
-    880,
-    96,
-    2
-  );
-
-  ctx.restore();
-
-}
-
-// ==============================
-// RENDER ENGINE
-// ==============================
-
-function render() {
-
-  requestAnimationFrame(render);
-
-  const now = performance.now();
-
-  const elapsed = now - startTime;
-
-  const t = generated
-    ? (elapsed % DURATION) / DURATION
+  const elapsed = generated
+    ? (performance.now() - startTime) / 1000
     : 0;
 
-  // Camera movement
-
-  camera.position.x = Math.sin(t * Math.PI * 2) * 0.18;
-
-  camera.position.y = Math.cos(t * Math.PI * 2) * 0.12;
-
-  camera.position.z = 9 - Math.sin(t * Math.PI * 2) * 0.25;
-
-  camera.lookAt(0, 0, 0);
-
-  // Product animation
-
-  if (productMesh) {
-
-    productGroup.rotation.y = generated
-      ? Math.sin(t * Math.PI * 2) * 0.22
-      : 0;
-
-    productGroup.rotation.x = generated
-      ? Math.sin(t * Math.PI * 2) * 0.05
-      : 0;
-
-    const zoom = generated
-      ? 1 + Math.sin(t * Math.PI * 2) * 0.045
-      : 1;
-
-    productGroup.scale.setScalar(zoom);
-
-    productGroup.position.y = generated
-      ? Math.sin(t * Math.PI * 2) * 0.12
-      : 0;
-
-  }
-
-  ring.rotation.z += 0.001;
-
-  renderer.render(scene, camera);
-
-  // Background gradient
-
-  const colors = getBackground();
-
-  const gradient = ctx.createLinearGradient(
-    0, 0, 0, HEIGHT
-  );
-
-  gradient.addColorStop(0, colors[0]);
-  gradient.addColorStop(0.5, colors[1]);
-  gradient.addColorStop(1, colors[2]);
-
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  // Ambient light glow
-
-  const glow = ctx.createRadialGradient(
-    WIDTH / 2,
-    450,
-    20,
-    WIDTH / 2,
-    450,
-    430
-  );
-
-  glow.addColorStop(0, "rgba(190,135,90,0.19)");
-  glow.addColorStop(1, "rgba(0,0,0,0)");
-
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  // Three dimensional scene
-
-  ctx.drawImage(
-    renderer.domElement,
-    0,
-    0,
-    WIDTH,
-    HEIGHT
-  );
-
-  if (generated) {
-    drawText(elapsed);
-  } else if (productMesh) {
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#d8c8bb";
-    ctx.font = "18px Arial";
-    ctx.fillText("PRODUCT PREVIEW", WIDTH / 2, 855);
-  } else {
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#a99da7";
-    ctx.font = "20px Arial";
-    ctx.fillText(
-      "UPLOAD YOUR PRODUCT",
-      WIDTH / 2,
-      HEIGHT / 2
-    );
-  }
-
+  renderFrame(elapsed % 15);
 }
 
-render();
+animate();
 
-// ==============================
+// ======================================
 // VIDEO EXPORT
-// ==============================
+// ======================================
 
 recordBtn.addEventListener("click", () => {
-
   if (!generated) return;
 
   if (!canvas.captureStream || !window.MediaRecorder) {
     status.textContent =
-      "Browser ini belum mendukung perekaman video.";
+      "Browser tidak mendukung perekaman.";
     return;
   }
 
-  const mimeTypes = [
+  const formats = [
     "video/webm;codecs=vp9",
     "video/webm;codecs=vp8",
     "video/webm"
   ];
 
-  const mimeType = mimeTypes.find(type =>
+  const mime = formats.find(type =>
     MediaRecorder.isTypeSupported(type)
   );
 
-  if (!mimeType) {
-    status.textContent =
-      "Format perekaman tidak didukung browser.";
+  if (!mime) {
+    status.textContent = "Format video tidak tersedia.";
     return;
   }
-
-  const stream = canvas.captureStream(30);
-
-  const chunks = [];
-
-  const recorder = new MediaRecorder(stream, {
-    mimeType,
-    videoBitsPerSecond: 5000000
-  });
 
   recordBtn.disabled = true;
   generateBtn.disabled = true;
 
-  status.textContent = "Sedang merekam video...";
+  // Deterministic timeline for recording
+  generated = false;
 
-  recorder.ondataavailable = event => {
-    if (event.data.size > 0) {
-      chunks.push(event.data);
-    }
+  const stream = canvas.captureStream(0);
+
+  const track = stream.getVideoTracks()[0];
+
+  const chunks = [];
+
+  const recorder = new MediaRecorder(stream, {
+    mimeType: mime,
+    videoBitsPerSecond: 7000000
+  });
+
+  let frame = 0;
+
+  recorder.ondataavailable = e => {
+    if (e.data.size > 0) chunks.push(e.data);
   };
 
   recorder.onstop = () => {
-
-    const blob = new Blob(chunks, {
-      type: mimeType
-    });
-
+    const blob = new Blob(chunks, { type: mime });
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
-
     link.href = url;
-    link.download = "product-advertisement.webm";
-
-    document.body.appendChild(link);
+    link.download = "cinematic-product-ad.webm";
     link.click();
-    link.remove();
 
     setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-    stream.getTracks().forEach(track => track.stop());
-
-    status.textContent =
-      "Video selesai! File berhasil diekspor.";
+    stream.getTracks().forEach(t => t.stop());
 
     recordBtn.disabled = false;
     generateBtn.disabled = false;
+    generated = true;
 
+    status.textContent = "Video berhasil diekspor!";
   };
 
   recorder.onerror = () => {
-    status.textContent = "Terjadi kesalahan saat merekam.";
+    stream.getTracks().forEach(t => t.stop());
     recordBtn.disabled = false;
     generateBtn.disabled = false;
-    stream.getTracks().forEach(track => track.stop());
+    status.textContent = "Gagal merekam video.";
   };
 
-  recorder.start(250);
+  const totalFrames = FPS * 15;
 
-  let seconds = 0;
+  recorder.start();
 
-  const interval = setInterval(() => {
-
-    seconds++;
-
-    status.textContent =
-      "Rendering video: " + seconds + " / 15 detik";
-
-    if (seconds >= 15) {
-      clearInterval(interval);
-
-      if (recorder.state !== "inactive") {
-        recorder.stop();
-      }
+  function captureNextFrame() {
+    if (frame >= totalFrames) {
+      recorder.stop();
+      return;
     }
 
-  }, 1000);
+    renderFrame(frame / FPS);
 
+    track.requestFrame();
+
+    frame++;
+
+    status.textContent =
+      "Rendering frame " + frame + " / " + totalFrames;
+
+    setTimeout(captureNextFrame, 1000 / FPS);
+  }
+
+  if (track.requestFrame) {
+    captureNextFrame();
+  } else {
+    recorder.stop();
+    status.textContent =
+      "Browser tidak mendukung kontrol frame. Coba Chrome.";
+  }
 });
