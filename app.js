@@ -71,6 +71,7 @@ let productMesh = null;
 let texture = null;
 let productReady = false;
 let generated = false;
+let recording = false;
 let startTime = performance.now();
 
 let imageWidth = 1;
@@ -584,6 +585,8 @@ generateBtn.addEventListener("click", () => {
 function animate() {
   requestAnimationFrame(animate);
 
+  if (recording) return;
+
   const elapsed = generated
     ? (performance.now() - startTime) / 1000
     : 0;
@@ -626,6 +629,7 @@ recordBtn.addEventListener("click", () => {
 
   // Deterministic timeline for recording
   generated = false;
+  recording = true;
 
   const stream = canvas.captureStream(0);
 
@@ -660,6 +664,7 @@ recordBtn.addEventListener("click", () => {
     recordBtn.disabled = false;
     generateBtn.disabled = false;
     generated = true;
+    recording = false;
 
     status.textContent = "Video berhasil diekspor!";
   };
@@ -669,6 +674,7 @@ recordBtn.addEventListener("click", () => {
     recordBtn.disabled = false;
     generateBtn.disabled = false;
     status.textContent = "Gagal merekam video.";
+    recording = false;
   };
 
   const totalFrames = FPS * 15;
